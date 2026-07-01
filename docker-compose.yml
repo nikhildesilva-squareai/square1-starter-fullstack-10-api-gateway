@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=dev-secret-change-me
+      - USER_SERVICE_URL=http://user-service:4001
+      - ORDER_SERVICE_URL=http://order-service:4002
+    depends_on:
+      - redis
+      - user-service
+      - order-service
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  user-service:
+    image: node:20-alpine
+    working_dir: /app
+    command: >
+      sh -c "echo 'const http = require(\"http\"); http.createServer((req,res) => { res.writeHead(200, {\"Content-Type\":\"application/json\"}); res.end(JSON.stringify({service:\"users\",path:req.url})); }).listen(4001);' | node"
+    ports:
+      - "4001:4001"
+
+  order-service:
+    image: node:20-alpine
+    working_dir: /app
+    command: >
+      sh -c "echo 'const http = require(\"http\"); http.createServer((req,res) => { res.writeHead(200, {\"Content-Type\":\"application/json\"}); res.end(JSON.stringify({service:\"orders\",path:req.url})); }).listen(4002);' | node"
+    ports:
+      - "4002:4002"
